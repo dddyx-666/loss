@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>健康减重规划助手</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+  :root {
+    --primary: #4CAF78;
+    --primary-light: #e8f5e9;
+    --primary-dark: #388E3C;
+    --accent: #FF8A65;
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --text: #333333;
+    --text-secondary: #666666;
+    --border: #e8eaed;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --transition: all 0.3s ease;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 220px;
+    background: var(--card);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    position: fixed;
+    top: 0; left: 0;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 100;
+    transition: var(--transition);
+  }
+  .sidebar-logo {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .sidebar-logo h1 {
+    font-size: 18px;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sidebar-logo h1 span { font-size: 24px; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    transition: var(--transition);
+    border-left: 3px solid transparent;
+    font-size: 14px;
+    text-decoration: none;
+  }
+  .nav-item:hover { background: var(--primary-light); color: var(--primary); }
+  .nav-item.active {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-left-color: var(--primary);
+    font-weight: 600;
+  }
+  .nav-item .icon { font-size: 18px; width: 24px; text-align: center; }
+
+  /* Main */
+  .main {
+    margin-left: 220px;
+    flex: 1;
+    padding: 32px;
+    max-width: calc(100vw - 220px);
+  }
+  .page-header { margin-bottom: 28px; }
+  .page-header h2 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  .page-header p { color: var(--text-secondary); font-size: 14px; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  .stat-card {
+    background: var(--primary-light);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-card .num { font-size: 28px; font-weight: 700; color: var(--primary); }
+  .stat-card .label { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+  .stat-card.accent { background: #fff3e0; }
+  .stat-card.accent .num { color: var(--accent); }
+  .stat-card.blue { background: #e3f2fd; }
+  .stat-card.blue .num { color: #1976D2; }
+
+  /* Forms */
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; color: var(--text); }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    transition: var(--transition);
+    font-family: inherit;
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(76, 175, 120, 0.15);
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Buttons */
+  .btn {
+    padding: 10px 24px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    font-family: inherit;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+  }
+  .btn-outline:hover { background: var(--primary-light); }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { background: #e86b4a; transform: translateY(-1px); }
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+  .btn-danger { background: #ef5350; color: #fff; }
+  .btn-danger:hover { background: #d32f2f; }
+
+  /* Pages */
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; padding: 12px 10px; border-bottom: 2px solid var(--border); color: var(--text-secondary); font-weight: 600; }
+  td { padding: 12px 10px; border-bottom: 1px solid var(--border); }
+
+  /* Weight trend chart */
+  .chart-container { position: relative; height: 280px; margin-top: 8px; }
+
+  /* Meal & Exercise entries */
+  .entry-list { margin-top: 12px; }
+  .entry-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .entry-item:last-child { border-bottom: none; }
+  .entry-item .info { flex: 1; }
+  .entry-item .info .name { font-weight: 500; }
+  .entry-item .info .detail { font-size: 12px; color: var(--text-secondary); }
+  .entry-item .cal { font-weight: 600; color: var(--accent); margin-right: 12px; }
+  .entry-item .del-btn {
+    background: none;
+    border: none;
+    color: #ef5350;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px;
+    opacity: 0.5;
+    transition: var(--transition);
+  }
+  .entry-item .del-btn:hover { opacity: 1; }
+
+  /* Progress bar */
+  .progress-bar {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .progress-bar .fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+  .progress-bar .fill.green { background: var(--primary); }
+  .progress-bar .fill.accent { background: var(--accent); }
+  .progress-bar .fill.blue { background: #1976D2; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    margin: 2px;
+  }
+  .tag-green { background: #e8f5e9; color: var(--primary-dark); }
+  .tag-orange { background: #fff3e0; color: #e65100; }
+  .tag-blue { background: #e3f2fd; color: #0d47a1; }
+  .tag-red { background: #ffebee; color: #b71c1c; }
+
+  /* Community */
+  .post-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .post-card .post-header { font-size: 14px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .post-card .post-header .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; color: #fff; font-weight: 600;
+  }
+  .post-card .post-body { font-size: 14px; color: var(--text); line-height: 1.6; margin-bottom: 8px; }
+  .post-card .post-meta { font-size: 12px; color: var(--text-secondary); }
+  .post-card .post-actions { display: flex; gap: 16px; margin-top: 8px; font-size: 13px; color: var(--text-secondary); }
+  .post-card .post-actions span { cursor: pointer; transition: var(--transition); }
+  .post-card .post-actions span:hover { color: var(--primary); }
+
+  /* Goal display */
+  .goal-item {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 12px;
+  }
+  .goal-item .goal-title { font-weight: 600; margin-bottom: 4px; }
+  .goal-item .goal-progress { font-size: 13px; color: var(--text-secondary); }
+  .goal-item .goal-status {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 12px; margin-top: 6px;
+  }
+  .goal-status.active { background: #e8f5e9; color: var(--primary-dark); }
+  .goal-status.done { background: #e3f2fd; color: #1976D2; }
+
+  /* Diet plans */
+  .diet-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .diet-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+  .diet-card .diet-name { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+  .diet-card .diet-info { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+
+  /* Notification */
+  .notification {
+    position: fixed; top: 20px; right: 20px;
+    background: var(--card); border-radius: var(--radius-sm);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    padding: 16px 20px;
+    z-index: 1000;
+    transform: translateX(120%);
+    transition: transform 0.3s ease;
+    max-width: 360px;
+    border-left: 4px solid var(--primary);
+  }
+  .notification.show { transform: translateX(0); }
+
+  /* Mobile toggle */
+  .menu-toggle { display: none; position: fixed; top: 12px; left: 12px; z-index: 200; background: var(--card); border: none; font-size: 24px; padding: 8px 12px; border-radius: var(--radius-sm); box-shadow: var(--shadow); cursor: pointer; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; padding: 20px 16px; max-width: 100vw; }
+    .menu-toggle { display: block; }
+    .form-row { grid-template-columns: 1fr; }
+    .card-row { grid-template-columns: 1fr 1fr; }
+    .page-header { margin-top: 8px; }
+    .page-header h2 { font-size: 22px; }
+  }
+
+  /* Tabs inside pages */
+  .sub-tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; }
+  .sub-tab { padding: 8px 18px; border-radius: 20px; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: var(--card); transition: var(--transition); }
+  .sub-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .sub-tab:hover:not(.active) { border-color: var(--primary); }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-secondary); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+
+  /* Modal overlay */
+  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 300; align-items: center; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: var(--card); border-radius: var(--radius); padding: 28px; max-width: 480px; width: 90%; max-height: 80vh; overflow-y: auto; }
+  .modal h3 { margin-bottom: 16px; }
+
+  /* Reminder settings */
+  .reminder-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+  .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #ccc; transition: var(--transition); border-radius: 24px; }
+  .slider::before { content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: #fff; transition: var(--transition); border-radius: 50%; }
+  .switch input:checked + .slider { background: var(--primary); }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="notification" id="notification"></div>
+<button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <h1><span>🌱</span> 减重助手</h1>
+  </div>
+  <div class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard', this)">
+    <span class="icon">📊</span> 首页概览
+  </div>
+  <div class="nav-item" data-page="weight" onclick="switchPage('weight', this)">
+    <span class="icon">⚖️</span> 体重记录
+  </div>
+  <div class="nav-item" data-page="diet" onclick="switchPage('diet', this)">
+    <span class="icon">🥗</span> 饮食日记
+  </div>
+  <div class="nav-item" data-page="exercise" onclick="switchPage('exercise', this)">
+    <span class="icon">🏃</span> 运动记录
+  </div>
+  <div class="nav-item" data-page="goals" onclick="switchPage('goals', this)">
+    <span class="icon">🎯</span> 目标管理
+  </div>
+  <div class="nav-item" data-page="dietplans" onclick="switchPage('dietplans', this)">
+    <span class="icon">📋</span> 饮食推荐
+  </div>
+  <div class="nav-item" data-page="profile" onclick="switchPage('profile', this)">
+    <span class="icon">👤</span> 个人资料
+  </div>
+  <div class="nav-item" data-page="community" onclick="switchPage('community', this)">
+    <span class="icon">💬</span> 社区
+  </div>
+  <div class="nav-item" data-page="export" onclick="switchPage('export', this)">
+    <span class="icon">📤</span> 数据导出
+  </div>
+</nav>
+
+<!-- Main Content -->
+<div class="main" id="mainContent">
+
+  <!-- ===== DASHBOARD ===== -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h2>📊 首页概览</h2>
+      <p id="dashGreeting">加油！今天也要坚持健康生活 💪</p>
+    </div>
+    <div class="card-row" id="dashStats">
+      <div class="stat-card"><div class="num" id="dashBmi">--</div><div class="label">BMI</div></div>
+      <div class="stat-card accent"><div class="num" id="dashCal">0</div><div class="label">今日摄入（千卡）</div></div>
+      <div class="stat-card blue"><div class="num" id="dashWeight">--</div><div class="label">最新体重（kg）</div></div>
+      <div class="stat-card"><div class="num" id="dashBurn">0</div><div class="label">今日运动消耗（千卡）</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📈 体重趋势（近30天）</div>
+      <div class="chart-container"><canvas id="dashWeightChart"></canvas></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div class="card">
+        <div class="card-title">🥗 今日饮食</div>
+        <div id="dashTodayMeals"><div class="empty-state"><div class="icon">🍽️</div><p>今天还没有记录饮食</p></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🏃 今日运动</div>
+        <div id="dashTodayExercises"><div class="empty-state"><div class="icon">🏋️</div><p>今天还没有运动记录</p></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== WEIGHT ===== -->
+  <div class="page" id="page-weight">
+    <div class="page-header"><h2>⚖️ 体重记录</h2><p>记录每日体重，追踪减重进程</p></div>
+    <div class="card">
+      <div class="card-title">📝 记录新体重</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>体重（kg）</label>
+          <input type="number" id="weightInput" step="0.1" min="20" max="300" placeholder="例如：65.5">
+        </div>
+        <div class="form-group">
+          <label>日期</label>
+          <input type="date" id="weightDate">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addWeight()">保存记录</button>
+    </div>
+    <div class="card">
+      <div class="card-title">📈 体重趋势图</div>
+      <div class="chart-container"><canvas id="weightChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 历史记录</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>日期</th><th>体重（kg）</th><th>变化</th><th>操作</th></tr></thead>
+          <tbody id="weightTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DIET ===== -->
+  <div class="page" id="page-diet">
+    <div class="page-header"><h2>🥗 饮食日记</h2><p>记录每日饮食，控制热量摄入</p></div>
+    <div class="card">
+      <div class="card-title">📝 记录饮食</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>食物名称</label>
+          <input type="text" id="foodName" placeholder="例如：鸡胸肉沙拉" list="foodSuggest">
+          <datalist id="foodSuggest"></datalist>
+        </div>
+        <div class="form-group">
+          <label>份量（g/ml）</label>
+          <input type="number" id="foodAmount" placeholder="100" min="1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>热量（千卡）</label>
+          <input type="number" id="foodCal" placeholder="自动估算或手动输入" min="0">
+        </div>
+        <div class="form-group">
+          <label>餐别</label>
+          <select id="foodMeal">
+            <option value="早餐">早餐</option>
+            <option value="午餐">午餐</option>
+            <option value="晚餐">晚餐</option>
+            <option value="加餐">加餐</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>蛋白质（g）</label>
+          <input type="number" id="foodProtein" placeholder="0" min="0" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>碳水（g）</label>
+          <input type="number" id="foodCarbs" placeholder="0" min="0" step="0.1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>脂肪（g）</label>
+          <input type="number" id="foodFat" placeholder="0" min="0" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>日期</label>
+          <input type="date" id="foodDate">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addFood()">保存记录</button>
+    </div>
+    <div class="card">
+      <div class="card-title">📊 今日营养概览</div>
+      <div id="dietSummary"></div>
+      <div class="chart-container" style="height:200px"><canvas id="dietPieChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 饮食记录</div>
+      <div class="sub-tabs" id="dietDateTabs"></div>
+      <div id="dietRecords"><div class="empty-state"><div class="icon">🍽️</div><p>还没有饮食记录</p></div></div>
+    </div>
+  </div>
+
+  <!-- ===== EXERCISE ===== -->
+  <div class="page" id="page-exercise">
+    <div class="page-header"><h2>🏃 运动记录</h2><p>记录运动消耗，保持活力</p></div>
+    <div class="card">
+      <div class="card-title">📝 记录运动</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>运动类型</label>
+          <select id="exerciseType">
+            <option value="跑步">跑步</option>
+            <option value="快走">快走</option>
+            <option value="骑行">骑行</option>
+            <option value="游泳">游泳</option>
+            <option value="跳绳">跳绳</option>
+            <option value="力量训练">力量训练</option>
+            <option value="瑜伽">瑜伽</option>
+            <option value="HIIT">HIIT</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>时长（分钟）</label>
+          <input type="number" id="exerciseDuration" placeholder="30" min="1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>消耗热量（千卡）<span style="font-weight:400;color:var(--text-secondary)">（自动估算）</span></label>
+          <input type="number" id="exerciseCal" placeholder="自动计算" min="0" readonly style="background:#f5f5f5;">
+        </div>
+        <div class="form-group">
+          <label>日期</label>
+          <input type="date" id="exerciseDate">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>备注（可选）</label>
+        <input type="text" id="exerciseNote" placeholder="例如：晨跑5公里">
+      </div>
+      <button class="btn btn-primary" onclick="addExercise()">保存记录</button>
+    </div>
+    <div class="card">
+      <div class="card-title">📊 本周运动</div>
+      <div class="chart-container" style="height:200px"><canvas id="exerciseChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 运动记录</div>
+      <div id="exerciseRecords"><div class="empty-state"><div class="icon">🏋️</div><p>还没有运动记录</p></div></div>
+    </div>
+  </div>
+
+  <!-- ===== GOALS ===== -->
+  <div class="page" id="page-goals">
+    <div class="page-header"><h2>🎯 目标管理</h2><p>设定和追踪你的减重目标</p></div>
+    <div class="card">
+      <div class="card-title">✨ 添加新目标</div>
+      <div class="form-group">
+        <label>目标描述</label>
+        <input type="text" id="goalDesc" placeholder="例如：减重10公斤 / 每周运动3次" maxlength="100">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>目标类型</label>
+          <select id="goalType">
+            <option value="weight">体重目标</option>
+            <option value="exercise">运动目标</option>
+            <option value="diet">饮食目标</option>
+            <option value="habit">习惯目标</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>截止日期</label>
+          <input type="date" id="goalDeadline">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addGoal()">添加目标</button>
+    </div>
+    <div class="card">
+      <div class="card-title">📌 我的目标</div>
+      <div id="goalList"><div class="empty-state"><div class="icon">🎯</div><p>还没有设定目标</p></div></div>
+    </div>
+  </div>
+
+  <!-- ===== DIET PLANS ===== -->
+  <div class="page" id="page-dietplans">
+    <div class="page-header"><h2>📋 饮食推荐</h2><p>根据你的目标推荐适合的饮食方案</p></div>
+    <div class="card" id="dietPlanProfileCard">
+      <div class="card-title">🔍 获取个性化推荐</div>
+      <p style="font-size:14px;color:var(--text-secondary);margin-bottom:14px;">我们会根据你的个人资料和目标热量来推荐适合的饮食方案。</p>
+      <button class="btn btn-primary" onclick="if(checkProfile()) showNotify('请先完善个人资料！',''); else generateDietPlans();">生成推荐方案</button>
+      <button class="btn btn-outline" onclick="showDefaultPlans()" style="margin-left:8px;">查看示例方案</button>
+    </div>
+    <div id="dietPlanList"></div>
+  </div>
+
+  <!-- ===== PROFILE ===== -->
+  <div class="page" id="page-profile">
+    <div class="page-header"><h2>👤 个人资料</h2><p>完善信息以获得更精准的建议</p></div>
+    <div class="card">
+      <div class="card-title">👤 基本信息</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>姓名</label>
+          <input type="text" id="profileName" placeholder="你的名字">
+        </div>
+        <div class="form-group">
+          <label>性别</label>
+          <select id="profileGender">
+            <option value="male">男</option>
+            <option value="female">女</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>年龄</label>
+          <input type="number" id="profileAge" placeholder="25" min="10" max="120">
+        </div>
+        <div class="form-group">
+          <label>身高（cm）</label>
+          <input type="number" id="profileHeight" placeholder="170" min="50" max="250" step="0.1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>当前体重（kg）</label>
+          <input type="number" id="profileWeight" placeholder="65" min="20" max="300" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>目标体重（kg）</label>
+          <input type="number" id="profileTarget" placeholder="55" min="20" max="300" step="0.1">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>活动水平</label>
+        <select id="profileActivity">
+          <option value="1.2">久坐（几乎不运动）</option>
+          <option value="1.375" selected>轻度运动（每周1-3天）</option>
+          <option value="1.55">中度运动（每周3-5天）</option>
+          <option value="1.725">积极运动（每周6-7天）</option>
+          <option value="1.9">高强度运动（每天/体力劳动）</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="saveProfile()">保存资料</button>
+    </div>
+    <div class="card" id="bmiResultCard">
+      <div class="card-title">📊 身体指标</div>
+      <div class="card-row">
+        <div class="stat-card"><div class="num" id="bmiDisplay">--</div><div class="label">BMI</div></div>
+        <div class="stat-card accent"><div class="num" id="bmrDisplay">--</div><div class="label">基础代谢 BMR（千卡/天）</div></div>
+        <div class="stat-card blue"><div class="num" id="tdeeDisplay">--</div><div class="label">每日总消耗 TDEE（千卡）</div></div>
+      </div>
+      <div style="margin-top:12px;font-size:14px;color:var(--text-secondary)" id="bmiAdvice"></div>
+    </div>
+  </div>
+
+  <!-- ===== COMMUNITY ===== -->
+  <div class="page" id="page-community">
+    <div class="page-header"><h2>💬 社区</h2><p>与大家一起分享减重心得</p></div>
+    <div class="card">
+      <div class="card-title">✏️ 发布动态</div>
+      <div class="form-group">
+        <textarea id="postContent" rows="3" placeholder="分享一下你的减重心情、心得或问题…" style="resize:vertical"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="addPost()">发布</button>
+    </div>
+    <div class="card">
+      <div class="card-title">💬 社区动态</div>
+      <div id="postList"></div>
+    </div>
+  </div>
+
+  <!-- ===== EXPORT ===== -->
+  <div class="page" id="page-export">
+    <div class="page-header"><h2>📤 数据导出</h2><p>导出你的减重数据备份</p></div>
+    <div class="card">
+      <div class="card-title">💾 导出数据</div>
+      <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;">导出的JSON文件包含所有体重、饮食、运动、目标等数据，可以在其他地方备份或导入。</p>
+      <button class="btn btn-primary" onclick="exportData()">📥 导出为JSON</button>
+      <button class="btn btn-outline" onclick="document.getElementById('importFile').click()" style="margin-left:8px;">📤 导入数据</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+    <div class="card">
+      <div class="card-title">🔄 重置数据</div>
+      <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;">注意：此操作会清除所有本地数据，且不可恢复。建议先导出备份。</p>
+      <button class="btn btn-danger" onclick="resetAll()">🗑️ 重置所有数据</button>
+    </div>
+    <div class="card">
+      <div class="card-title">⏰ 提醒设置</div>
+      <p style="font-size:14px;color:var(--text-secondary);margin-bottom:12px;">设置每日提醒，帮助你坚持记录（提醒在浏览器打开时有效）</p>
+      <div class="reminder-row">
+        <label class="switch"><input type="checkbox" id="reminderEnable" onchange="saveReminderSettings()"><span class="slider"></span></label>
+        <span>启用每日提醒</span>
+      </div>
+      <div class="reminder-row">
+        <label>提醒时间：</label>
+        <input type="time" id="reminderTime" value="20:00" onchange="saveReminderSettings()">
+      </div>
+      <div style="font-size:12px;color:var(--text-secondary);margin-top:8px;">💡 开启后，页面会在设定时间弹出当日总结提醒</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== DATA LAYER ==========
+function getData(key, def) {
+  try { const d = localStorage.getItem('weightloss_'+key); return d ? JSON.parse(d) : def; }
+  catch(e) { return def; }
+}
+function setData(key, val) {
+  localStorage.setItem('weightloss_'+key, JSON.stringify(val));
+}
+
+let appData = {
+  profile: getData('profile', null),
+  weights: getData('weights', []),
+  foods: getData('foods', []),
+  exercises: getData('exercises', []),
+  goals: getData('goals', []),
+  posts: getData('posts', []),
+  dietPlans: getData('dietPlans', []),
+  reminders: getData('reminders', { enabled: false, time: '20:00' })
+};
+
+function save() {
+  Object.keys(appData).forEach(k => setData(k, appData[k]));
+}
+
+// ========== COMMON ==========
+function showNotify(msg, type='success') {
+  const el = document.getElementById('notification');
+  el.textContent = msg;
+  el.style.borderLeftColor = type === 'success' ? 'var(--primary)' : '#ef5350';
+  el.className = 'notification show';
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function formatDate(d) {
+  const date = new Date(d);
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+}
+
+function todayStr() { return formatDate(new Date()); }
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function switchPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if (el) el.classList.add('active');
+  if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+  // Refresh charts
+  setTimeout(() => {
+    if (name === 'dashboard') renderDashboard();
+    if (name === 'weight') renderWeight();
+    if (name === 'diet') renderDiet();
+    if (name === 'exercise') renderExercise();
+    if (name === 'goals') renderGoals();
+    if (name === 'profile') renderProfile();
+    if (name === 'community') renderPosts();
+  }, 100);
+}
+
+// ========== PROFILE ==========
+function saveProfile() {
+  const p = {
+    name: document.getElementById('profileName').value,
+    gender: document.getElementById('profileGender').value,
+    age: parseInt(document.getElementById('profileAge').value) || 0,
+    height: parseFloat(document.getElementById('profileHeight').value) || 0,
+    weight: parseFloat(document.getElementById('profileWeight').value) || 0,
+    target: parseFloat(document.getElementById('profileTarget').value) || 0,
+    activity: parseFloat(document.getElementById('profileActivity').value) || 1.375
+  };
+  if (!p.age || !p.height || !p.weight) { showNotify('请填写完整的个人资料', ''); return; }
+  appData.profile = p;
+  save();
+  renderProfile();
+  showNotify('资料已保存！');
+}
+
+function renderProfile() {
+  const p = appData.profile;
+  if (!p) {
+    document.getElementById('bmiDisplay').textContent = '--';
+    document.getElementById('bmrDisplay').textContent = '--';
+    document.getElementById('tdeeDisplay').textContent = '--';
+    document.getElementById('bmiAdvice').textContent = '请先填写并保存个人资料';
+    return;
+  }
+  document.getElementById('profileName').value = p.name || '';
+  document.getElementById('profileGender').value = p.gender || 'male';
+  document.getElementById('profileAge').value = p.age || '';
+  document.getElementById('profileHeight').value = p.height || '';
+  document.getElementById('profileWeight').value = p.weight || '';
+  document.getElementById('profileTarget').value = p.target || '';
+  document.getElementById('profileActivity').value = p.activity || 1.375;
+
+  const h = p.height/100;
+  const bmi = p.weight / (h*h);
+  let bmr;
+  if (p.gender === 'male') {
+    bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + 5;
+  } else {
+    bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age - 161;
+  }
+  const tdee = bmr * p.activity;
+
+  document.getElementById('bmiDisplay').textContent = bmi.toFixed(1);
+  document.getElementById('bmrDisplay').textContent = Math.round(bmr);
+  document.getElementById('tdeeDisplay').textContent = Math.round(tdee);
+
+  let advice = '';
+  if (bmi < 18.5) advice = 'BMI偏低，建议适当增加营养摄入';
+  else if (bmi < 24) advice = 'BMI正常，继续保持！';
+  else if (bmi < 28) advice = 'BMI偏重，适当控制饮食并增加运动 🏃';
+  else advice = 'BMI偏高，建议制定科学的减重计划 💪';
+  if (p.target && p.target < p.weight) {
+    const needLose = p.weight - p.target;
+    advice += ` | 目标减重 ${needLose.toFixed(1)}kg`;
+    const dailyDeficit = 500;
+    const estDays = Math.round((needLose * 7700) / dailyDeficit);
+    advice += `，按每日亏空${dailyDeficit}千卡约需${estDays}天`;
+  }
+  document.getElementById('bmiAdvice').textContent = advice;
+}
+
+function checkProfile() {
+  return !appData.profile;
+}
+
+// ========== WEIGHT ==========
+function addWeight() {
+  const w = parseFloat(document.getElementById('weightInput').value);
+  let d = document.getElementById('weightDate').value;
+  if (!w) { showNotify('请输入体重', ''); return; }
+  if (!d) d = todayStr();
+  appData.weights.push({ date: d, weight: w });
+  appData.weights.sort((a,b) => a.date.localeCompare(b.date));
+  save();
+  renderWeight();
+  document.getElementById('weightInput').value = '';
+  showNotify('体重记录已保存！');
+}
+
+function delWeight(idx) {
+  appData.weights.splice(idx, 1);
+  save();
+  renderWeight();
+}
+
+function renderWeight() {
+  const rows = document.getElementById('weightTableBody');
+  const ws = appData.weights;
+  if (!ws.length) {
+    rows.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-secondary);padding:24px;">还没有体重记录</td></tr>';
+    renderWeightChart();
+    return;
+  }
+  let html = '';
+  let prev = null;
+  for (let i = ws.length - 1; i >= 0; i--) {
+    const w = ws[i];
+    const change = prev !== null ? (w.weight - prev).toFixed(1) : '--';
+    const cls = prev !== null && w.weight < prev ? 'style="color:var(--primary);font-weight:600;"' :
+               prev !== null && w.weight > prev ? 'style="color:#ef5350;font-weight:600;"' : '';
+    html += `<tr>
+      <td>${w.date}</td>
+      <td style="font-weight:600">${w.weight}</td>
+      <td ${cls}>${change !== '--' ? (w.weight < prev ? '▼ ' : '▲ ') + change : '--'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="delWeight(${i})">删除</button></td>
+    </tr>`;
+    prev = w.weight;
+  }
+  rows.innerHTML = html;
+  renderWeightChart();
+}
+
+let weightChartInstance = null;
+function renderWeightChart() {
+  const ws = appData.weights;
+  const canvas = document.getElementById('weightChart');
+  if (weightChartInstance) weightChartInstance.destroy();
+  if (!ws.length) return;
+  const labels = ws.map(w => w.date.slice(5));
+  const data = ws.map(w => w.weight);
+  weightChartInstance = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: '体重 (kg)',
+        data,
+        borderColor: '#4CAF78',
+        backgroundColor: 'rgba(76,175,120,0.1)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 4,
+        pointBackgroundColor: '#4CAF78'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: false, ticks: { callback: v => v + ' kg' } }
+      }
+    }
+  });
+}
+
+// ========== DIET ==========
+const foodDB = {
+  '鸡胸肉': { cal: 133, protein: 25, carbs: 0, fat: 3 },
+  '糙米饭': { cal: 111, protein: 2.6, carbs: 23, fat: 0.9 },
+  '鸡蛋': { cal: 144, protein: 13.3, carbs: 1.5, fat: 8.8 },
+  '牛奶': { cal: 54, protein: 3, carbs: 5, fat: 2.5 },
+  '苹果': { cal: 52, protein: 0.3, carbs: 14, fat: 0.2 },
+  '香蕉': { cal: 89, protein: 1.1, carbs: 23, fat: 0.3 },
+  '西兰花': { cal: 34, protein: 2.8, carbs: 7, fat: 0.4 },
+  '三文鱼': { cal: 208, protein: 20, carbs: 0, fat: 13 },
+  '牛油果': { cal: 160, protein: 2, carbs: 8.5, fat: 14.7 },
+  '红薯': { cal: 86, protein: 1.6, carbs: 20, fat: 0.1 },
+  '燕麦': { cal: 389, protein: 16.9, carbs: 66, fat: 6.9 },
+  '豆腐': { cal: 76, protein: 8, carbs: 1.9, fat: 4.2 },
+  '虾仁': { cal: 99, protein: 24, carbs: 0.2, fat: 0.3 },
+  '杂粮饭': { cal: 115, protein: 2.8, carbs: 25, fat: 0.7 },
+  '鸡腿': { cal: 181, protein: 20, carbs: 0, fat: 11 },
+  '牛肉': { cal: 250, protein: 26, carbs: 0, fat: 15 },
+  '菠菜': { cal: 23, protein: 2.9, carbs: 3.6, fat: 0.4 },
+  '黄瓜': { cal: 15, protein: 0.7, carbs: 2.9, fat: 0.1 },
+  '番茄': { cal: 18, protein: 0.9, carbs: 3.9, fat: 0.2 },
+  '全麦面包': { cal: 246, protein: 8.5, carbs: 44, fat: 3.4 },
+  '酸奶': { cal: 72, protein: 5, carbs: 8, fat: 2 },
+  '橙子': { cal: 47, protein: 0.9, carbs: 12, fat: 0.1 },
+  '坚果': { cal: 553, protein: 15, carbs: 26, fat: 49 },
+  '玉米': { cal: 112, protein: 4, carbs: 22, fat: 1.2 },
+  '地瓜': { cal: 86, protein: 1.6, carbs: 20, fat: 0.1 }
+};
+const foodDatalist = document.getElementById('foodSuggest');
+Object.keys(foodDB).forEach(f => {
+  const opt = document.createElement('option');
+  opt.value = f;
+  foodDatalist.appendChild(opt);
+});
+document.getElementById('foodName').addEventListener('input', function() {
+  const name = this.value;
+  if (foodDB[name]) {
+    const info = foodDB[name];
+    const amount = parseFloat(document.getElementById('foodAmount').value) || 100;
+    const ratio = amount / 100;
+    document.getElementById('foodCal').value = Math.round(info.cal * ratio);
+    document.getElementById('foodProtein').value = (info.protein * ratio).toFixed(1);
+    document.getElementById('foodCarbs').value = (info.carbs * ratio).toFixed(1);
+    document.getElementById('foodFat').value = (info.fat * ratio).toFixed(1);
+  }
+});
+document.getElementById('foodAmount').addEventListener('input', function() {
+  const name = document.getElementById('foodName').value;
+  if (foodDB[name]) {
+    const info = foodDB[name];
+    const amount = parseFloat(this.value) || 100;
+    const ratio = amount / 100;
+    document.getElementById('foodCal').value = Math.round(info.cal * ratio);
+    document.getElementById('foodProtein').value = (info.protein * ratio).toFixed(1);
+    document.getElementById('foodCarbs').value = (info.carbs * ratio).toFixed(1);
+    document.getElementById('foodFat').value = (info.fat * ratio).toFixed(1);
+  }
+});
+
+document.getElementById('foodDate').value = todayStr();
+
+function addFood() {
+  const name = document.getElementById('foodName').value;
+  const amount = parseFloat(document.getElementById('foodAmount').value) || 100;
+  const cal = parseInt(document.getElementById('foodCal').value) || 0;
+  const meal = document.getElementById('foodMeal').value;
+  const protein = parseFloat(document.getElementById('foodProtein').value) || 0;
+  const carbs = parseFloat(document.getElementById('foodCarbs').value) || 0;
+  const fat = parseFloat(document.getElementById('foodFat').value) || 0;
+  let date = document.getElementById('foodDate').value;
+  if (!date) date = todayStr();
+  if (!name) { showNotify('请输入食物名称', ''); return; }
+  if (!cal) { showNotify('请输入热量', ''); return; }
+  appData.foods.push({ date, meal, name, amount, cal, protein, carbs, fat, id: Date.now() });
+  save();
+  renderDiet();
+  document.getElementById('foodName').value = '';
+  document.getElementById('foodAmount').value = '';
+  document.getElementById('foodCal').value = '';
+  document.getElementById('foodProtein').value = '';
+  document.getElementById('foodCarbs').value = '';
+  document.getElementById('foodFat').value = '';
+  showNotify('饮食记录已保存！');
+}
+
+function delFood(id) {
+  appData.foods = appData.foods.filter(f => f.id !== id);
+  save();
+  renderDiet();
+}
+
+let dietPieChart = null;
+function renderDiet() {
+  const dateTabs = document.getElementById('dietDateTabs');
+  const records = document.getElementById('dietRecords');
+
+  if (!appData.foods.length) {
+    dateTabs.innerHTML = '';
+    records.innerHTML = '<div class="empty-state"><div class="icon">🍽️</div><p>还没有饮食记录</p></div>';
+    document.getElementById('dietSummary').innerHTML = '';
+    if (dietPieChart) { dietPieChart.destroy(); dietPieChart = null; }
+    return;
+  }
+
+  const dates = [...new Set(appData.foods.map(f => f.date))].sort((a,b) => b.localeCompare(a));
+  dateTabs.innerHTML = dates.map((d,i) =>
+    `<span class="sub-tab ${i===0?'active':''}" onclick="filterDietByDate('${d}',this)">${d}</span>`
+  ).join('');
+
+  const todayFoods = appData.foods.filter(f => f.date === todayStr());
+  renderDietSummary(todayFoods);
+  filterDietByDate(dates[0]);
+}
+
+function filterDietByDate(date, el) {
+  if (el) {
+    document.querySelectorAll('#dietDateTabs .sub-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+  }
+  const filtered = appData.foods.filter(f => f.date === date);
+  const records = document.getElementById('dietRecords');
+  if (!filtered.length) {
+    records.innerHTML = '<div class="empty-state"><div class="icon">🍽️</div><p>当天没有记录</p></div>';
+    return;
+  }
+  const byMeal = { '早餐': [], '午餐': [], '晚餐': [], '加餐': [] };
+  filtered.forEach(f => { if (byMeal[f.meal]) byMeal[f.meal].push(f); });
+  let html = '';
+  Object.entries(byMeal).forEach(([meal, items]) => {
+    if (!items.length) return;
+    html += `<div style="margin-bottom:12px;"><strong style="font-size:14px;">${meal}</strong>`;
+    items.forEach(f => {
+      html += `<div class="entry-item">
+        <div class="info"><span class="name">${f.name}</span> <span class="detail">${f.amount}g · 蛋白质${f.protein}g · 碳水${f.carbs}g · 脂肪${f.fat}g</span></div>
+        <span class="cal">${f.cal}千卡</span>
+        <button class="del-btn" onclick="delFood(${f.id})">×</button>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  records.innerHTML = html;
+}
+
+function renderDietSummary(foods) {
+  const totalCal = foods.reduce((s, f) => s + f.cal, 0);
+  const totalProtein = foods.reduce((s, f) => s + f.protein, 0);
+  const totalCarbs = foods.reduce((s, f) => s + f.carbs, 0);
+  const totalFat = foods.reduce((s, f) => s + f.fat, 0);
+
+  let targetCal = 2000;
+  if (appData.profile) {
+    const p = appData.profile;
+    const h = p.height/100;
+    const bmiVal = p.weight / (h*h);
+    let bmr;
+    if (p.gender === 'male') bmr = 10*p.weight + 6.25*p.height - 5*p.age + 5;
+    else bmr = 10*p.weight + 6.25*p.height - 5*p.age - 161;
+    const tdee = bmr * p.activity;
+    targetCal = Math.round(tdee - 500);
+  }
+
+  const pct = Math.min(100, Math.round(totalCal / targetCal * 100));
+  const pctProtein = Math.min(100, Math.round(totalProtein / (targetCal*0.3/4) * 100));
+  const pctCarbs = Math.min(100, Math.round(totalCarbs / (targetCal*0.4/4) * 100));
+  const pctFat = Math.min(100, Math.round(totalFat / (targetCal*0.3/9) * 100));
+
+  document.getElementById('dietSummary').innerHTML = `
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:14px;">
+        <span>热量目标 <strong>${targetCal}千卡</strong></span>
+        <span>已摄入 <strong style="color:var(--accent)">${totalCal}千卡</strong> (${pct}%)</span>
+      </div>
+      <div class="progress-bar"><div class="fill accent" style="width:${pct}%"></div></div>
+    </div>
+    <div class="card-row" style="grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div style="text-align:center"><div style="font-weight:600">${totalProtein.toFixed(1)}g</div><div style="font-size:12px;color:var(--text-secondary)">蛋白质 (${pctProtein}%)</div><div class="progress-bar"><div class="fill blue" style="width:${pctProtein}%"></div></div></div>
+      <div style="text-align:center"><div style="font-weight:600">${totalCarbs.toFixed(1)}g</div><div style="font-size:12px;color:var(--text-secondary)">碳水 (${pctCarbs}%)</div><div class="progress-bar"><div class="fill green" style="width:${pctCarbs}%"></div></div></div>
+      <div style="text-align:center"><div style="font-weight:600">${totalFat.toFixed(1)}g</div><div style="font-size:12px;color:var(--text-secondary)">脂肪 (${pctFat}%)</div><div class="progress-bar"><div class="fill" style="width:${pctFat}%;background:var(--accent)"></div></div></div>
+    </div>
+  `;
+
+  if (dietPieChart) dietPieChart.destroy();
+  const totalN = totalProtein + totalCarbs + totalFat;
+  if (totalN > 0) {
+    const ctx = document.getElementById('dietPieChart').getContext('2d');
+    dietPieChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['蛋白质', '碳水', '脂肪'],
+        datasets: [{
+          data: [totalProtein, totalCarbs, totalFat],
+          backgroundColor: ['#1976D2', '#4CAF78', '#FF8A65']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }
+}
+
+// ========== EXERCISE ==========
+const exerciseCalMap = {
+  '跑步': 8.0, '快走': 4.0, '骑行': 6.0, '游泳': 7.0, '跳绳': 9.0,
+  '力量训练': 5.0, '瑜伽': 3.0, 'HIIT': 10.0, '其他': 4.0
+};
+document.getElementById('exerciseType').addEventListener('change', calcExerciseCal);
+document.getElementById('exerciseDuration').addEventListener('input', calcExerciseCal);
+function calcExerciseCal() {
+  const type = document.getElementById('exerciseType').value;
+  const dur = parseFloat(document.getElementById('exerciseDuration').value) || 0;
+  const met = exerciseCalMap[type] || 4;
+  const weight = appData.profile ? appData.profile.weight : 60;
+  const cal = Math.round(met * weight * (dur/60));
+  document.getElementById('exerciseCal').value = cal || '';
+}
+document.getElementById('exerciseDate').value = todayStr();
+
+function addExercise() {
+  const type = document.getElementById('exerciseType').value;
+  const dur = parseInt(document.getElementById('exerciseDuration').value) || 0;
+  const cal = parseInt(document.getElementById('exerciseCal').value) || 0;
+  const note = document.getElementById('exerciseNote').value;
+  let date = document.getElementById('exerciseDate').value;
+  if (!date) date = todayStr();
+  if (!dur) { showNotify('请输入运动时长', ''); return; }
+  appData.exercises.push({ date, type, duration: dur, cal, note, id: Date.now() });
+  save();
+  renderExercise();
+  document.getElementById('exerciseDuration').value = '';
+  document.getElementById('exerciseCal').value = '';
+  document.getElementById('exerciseNote').value = '';
+  showNotify('运动记录已保存！');
+}
+
+function delExercise(id) {
+  appData.exercises = appData.exercises.filter(e => e.id !== id);
+  save();
+  renderExercise();
+}
+
+let exerciseChartInstance = null;
+function renderExercise() {
+  const records = document.getElementById('exerciseRecords');
+  if (!appData.exercises.length) {
+    records.innerHTML = '<div class="empty-state"><div class="icon">🏋️</div><p>还没有运动记录</p></div>';
+    if (exerciseChartInstance) { exerciseChartInstance.destroy(); exerciseChartInstance = null; }
+    return;
+  }
+
+  // Records
+  let html = '<div class="table-wrap"><table><thead><tr><th>日期</th><th>类型</th><th>时长</th><th>消耗</th><th>备注</th><th>操作</th></tr></thead><tbody>';
+  const sorted = [...appData.exercises].reverse();
+  sorted.forEach(e => {
+    html += `<tr>
+      <td>${e.date}</td>
+      <td><span class="tag tag-green">${e.type}</span></td>
+      <td>${e.duration}分钟</td>
+      <td style="font-weight:600;color:var(--accent)">${e.cal}千卡</td>
+      <td style="color:var(--text-secondary)">${e.note || '--'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="delExercise(${e.id})">删除</button></td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  records.innerHTML = html;
+
+  // Weekly chart
+  const last7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = formatDate(d);
+    const totalMin = appData.exercises.filter(e => e.date === ds).reduce((s, e) => s + e.duration, 0);
+    last7.push({ date: ds.slice(5), mins: totalMin });
+  }
+  if (exerciseChartInstance) exerciseChartInstance.destroy();
+  exerciseChartInstance = new Chart(document.getElementById('exerciseChart'), {
+    type: 'bar',
+    data: {
+      labels: last7.map(d => d.date),
+      datasets: [{
+        label: '运动时长（分钟）', data: last7.map(d => d.mins),
+        backgroundColor: '#4CAF78', borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => v + '分' } } }
+    }
+  });
+}
+
+// ========== GOALS ==========
+function addGoal() {
+  const desc = document.getElementById('goalDesc').value;
+  const type = document.getElementById('goalType').value;
+  let deadline = document.getElementById('goalDeadline').value;
+  if (!desc) { showNotify('请输入目标描述', ''); return; }
+  if (!deadline) {
+    const d = new Date(); d.setMonth(d.getMonth() + 3);
+    deadline = formatDate(d);
+  }
+  appData.goals.push({ desc, type, deadline, created: todayStr(), status: 'active', id: Date.now() });
+  save();
+  renderGoals();
+  document.getElementById('goalDesc').value = '';
+  document.getElementById('goalDeadline').value = '';
+  showNotify('目标已添加！');
+}
+
+function toggleGoalStatus(id) {
+  const g = appData.goals.find(x => x.id === id);
+  if (g) {
+    g.status = g.status === 'active' ? 'done' : 'active';
+    save();
+    renderGoals();
+  }
+}
+
+function delGoal(id) {
+  appData.goals = appData.goals.filter(g => g.id !== id);
+  save();
+  renderGoals();
+}
+
+function renderGoals() {
+  const container = document.getElementById('goalList');
+  if (!appData.goals.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🎯</div><p>还没有设定目标</p></div>';
+    return;
+  }
+  let html = '';
+  appData.goals.forEach(g => {
+    const isActive = g.status === 'active';
+    html += `<div class="goal-item">
+      <div class="goal-title">${isActive ? '🟢' : '✅'} ${g.desc}</div>
+      <div class="goal-progress">
+        类型：${ {weight:'体重',exercise:'运动',diet:'饮食',habit:'习惯'}[g.type] || g.type } ｜
+        创建：${g.created} ｜
+        截止：${g.deadline}
+      </div>
+      <span class="goal-status ${g.status}">${g.status === 'active' ? '进行中' : '已完成'}</span>
+      <div style="margin-top:8px;display:flex;gap:8px;">
+        <button class="btn btn-sm ${isActive ? 'btn-primary' : 'btn-outline'}" onclick="toggleGoalStatus(${g.id})">
+          ${isActive ? '标记完成' : '重新开启'}
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="delGoal(${g.id})">删除</button>
+      </div>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+// ========== DIET PLANS ==========
+const samplePlans = [
+  { name: '🥗 均衡营养减重方案', cal: 1500, protein: 90, desc: '适合大多数人的健康减重方案，三高一低（高蛋白、高纤维、高维生素、低油盐）。推荐：早餐燕麦牛奶+鸡蛋，午餐鸡胸肉沙拉+杂粮饭，晚餐三文鱼+西兰花。' },
+  { name: '🥑 低碳减脂方案', cal: 1400, protein: 100, desc: '减少碳水摄入，增加优质脂肪和蛋白质。推荐：早餐牛油果鸡蛋沙拉，午餐牛肉炒蔬菜，晚餐虾仁豆腐汤。适合体重基数较大者。' },
+  { name: '🌿 轻断食（16:8）方案', cal: 1600, protein: 85, desc: '每天8小时内完成进食，16小时禁食。推荐进食窗口12:00-20:00。午餐：三文鱼+糙米饭+西兰花；晚餐：鸡胸肉+沙拉+红薯。' },
+  { name: '💪 高蛋白增肌减脂方案', cal: 1700, protein: 120, desc: '适合配合力量训练，高蛋白质保护肌肉。推荐：早餐蛋白奶昔+燕麦，午餐鸡腿+杂粮饭+菠菜，晚餐牛肉+藜麦+蔬菜。' },
+  { name: '🥬 地中海饮食方案', cal: 1550, protein: 80, desc: '以蔬菜、水果、全谷物、橄榄油和鱼类为主。推荐：早餐全麦面包+酸奶+水果，午餐烤鱼+蔬菜沙拉+全麦意面，晚餐豆类汤+蔬菜。' }
+];
+
+function showDefaultPlans() {
+  const container = document.getElementById('dietPlanList');
+  container.innerHTML = samplePlans.map(p => `
+    <div class="diet-card">
+      <div class="diet-name">${p.name}</div>
+      <div class="diet-info">
+        <span class="tag tag-green">${p.cal}千卡/天</span>
+        <span class="tag tag-blue">蛋白质${p.protein}g</span>
+        <p style="margin-top:8px;">${p.desc}</p>
+      </div>
+    </div>
+  `).join('');
+  showNotify('已加载示例饮食方案！');
+}
+
+function generateDietPlans() {
+  const p = appData.profile;
+  if (!p) { showNotify('请先在个人资料页面填写信息', ''); return; }
+  const h = p.height/100;
+  let bmr;
+  if (p.gender === 'male') bmr = 10*p.weight + 6.25*p.height - 5*p.age + 5;
+  else bmr = 10*p.weight + 6.25*p.height - 5*p.age - 161;
+  const tdee = Math.round(bmr * p.activity);
+  const deficit = 500;
+  const targetCal = Math.round(tdee - deficit);
+  const proteinTarget = Math.round(p.weight * 1.6);
+
+  const personalized = {
+    name: `🎯 为你定制的减重方案（${targetCal}千卡）`,
+    cal: targetCal,
+    protein: proteinTarget,
+    desc: `基于你的个人数据（${p.gender === 'male' ? '男' : '女'}，${p.age}岁，${p.height}cm，${p.weight}kg），你的基础代谢为${Math.round(bmr)}千卡，每日总消耗约${tdee}千卡。建议每日热量摄入${targetCal}千卡，蛋白质${proteinTarget}g。推荐采用均衡饮食+适量运动的方式。`
+  };
+  const all = [personalized, ...samplePlans];
+  const container = document.getElementById('dietPlanList');
+  container.innerHTML = all.map(pl => `
+    <div class="diet-card">
+      <div class="diet-name">${pl.name}</div>
+      <div class="diet-info">
+        <span class="tag tag-green">${pl.cal}千卡/天</span>
+        <span class="tag tag-blue">蛋白质${pl.protein}g</span>
+        <p style="margin-top:8px;">${pl.desc}</p>
+      </div>
+    </div>
+  `).join('');
+  showNotify('已为你生成个性化饮食推荐！');
+}
+
+// ========== COMMUNITY ==========
+const avatarColors = ['#4CAF78','#1976D2','#FF8A65','#9C27B0','#E91E63','#00BCD4'];
+const avatarNames = ['小瘦','健康达人','运动小王','轻食爱好者','跑步侠','瑜伽小姐姐','减重成功者','营养师小王','自律达人','健身老张'];
+function randomAvatar() {
+  return { color: avatarColors[Math.floor(Math.random()*avatarColors.length)], name: avatarNames[Math.floor(Math.random()*avatarNames.length)] };
+}
+
+function addPost() {
+  const content = document.getElementById('postContent').value;
+  if (!content) { showNotify('请输入内容', ''); return; }
+  const av = randomAvatar();
+  appData.posts.unshift({
+    content,
+    time: new Date().toLocaleString('zh-CN'),
+    author: av.name,
+    avatarColor: av.color,
+    likes: 0,
+    comments: 0,
+    id: Date.now()
+  });
+  save();
+  renderPosts();
+  document.getElementById('postContent').value = '';
+  showNotify('发布成功！');
+}
+
+function likePost(id) {
+  const p = appData.posts.find(x => x.id === id);
+  if (p) { p.likes++; save(); renderPosts(); }
+}
+
+function renderPosts() {
+  const container = document.getElementById('postList');
+  if (!appData.posts.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">💬</div><p>还没有动态，快来分享你的减重故事吧！</p></div>';
+    return;
+  }
+  container.innerHTML = appData.posts.map(p => `
+    <div class="post-card">
+      <div class="post-header">
+        <span class="avatar" style="background:${p.avatarColor}">${p.author[0]}</span>
+        ${p.author}
+      </div>
+      <div class="post-body">${p.content}</div>
+      <div class="post-meta">${p.time}</div>
+      <div class="post-actions">
+        <span onclick="likePost(${p.id})">👍 ${p.likes || 0}</span>
+        <span>💬 ${p.comments || 0}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ========== DASHBOARD ==========
+function renderDashboard() {
+  const ws = appData.weights;
+  const today = todayStr();
+  const todayFoods = appData.foods.filter(f => f.date === today);
+  const todayExercises = appData.exercises.filter(e => e.date === today);
+  const totalCal = todayFoods.reduce((s, f) => s + f.cal, 0);
+  const totalBurn = todayExercises.reduce((s, e) => s + e.cal, 0);
+
+  document.getElementById('dashCal').textContent = totalCal;
+  document.getElementById('dashBurn').textContent = totalBurn;
+
+  if (ws.length) {
+    const latest = ws[ws.length-1].weight;
+    document.getElementById('dashWeight').textContent = latest;
+    if (appData.profile) {
+      const h = appData.profile.height/100;
+      const bmi = latest / (h*h);
+      document.getElementById('dashBmi').textContent = bmi.toFixed(1);
+    }
+  } else {
+    document.getElementById('dashBmi').textContent = appData.profile ?
+      (appData.profile.weight / Math.pow(appData.profile.height/100, 2)).toFixed(1) : '--';
+  }
+
+  // Today meals
+  const mealDiv = document.getElementById('dashTodayMeals');
+  if (todayFoods.length) {
+    mealDiv.innerHTML = todayFoods.map(f =>
+      `<div class="entry-item">
+        <div class="info"><span class="name">${f.name}</span> <span class="detail">${f.meal} · ${f.amount}g</span></div>
+        <span class="cal">${f.cal}千卡</span>
+      </div>`
+    ).join('');
+  } else {
+    mealDiv.innerHTML = '<div class="empty-state"><div class="icon">🍽️</div><p>今天还没有记录饮食</p></div>';
+  }
+
+  // Today exercises
+  const exDiv = document.getElementById('dashTodayExercises');
+  if (todayExercises.length) {
+    exDiv.innerHTML = todayExercises.map(e =>
+      `<div class="entry-item">
+        <div class="info"><span class="name">${e.type}</span> <span class="detail">${e.duration}分钟</span></div>
+        <span class="cal" style="color:var(--primary)">-${e.cal}千卡</span>
+      </div>`
+    ).join('');
+  } else {
+    exDiv.innerHTML = '<div class="empty-state"><div class="icon">🏋️</div><p>今天还没有运动记录</p></div>';
+  }
+
+  // Dashboard weight chart
+  const canvas = document.getElementById('dashWeightChart');
+  if (window.dashWeightChartInstance) window.dashWeightChartInstance.destroy();
+  if (ws.length >= 2) {
+    const labels = ws.map(w => w.date.slice(5));
+    const data = ws.map(w => w.weight);
+    window.dashWeightChartInstance = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels, datasets: [{
+          label: '体重', data,
+          borderColor: '#4CAF78',
+          backgroundColor: 'rgba(76,175,120,0.08)',
+          fill: true, tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: false } }
+      }
+    });
+  } else {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+
+  // Greeting
+  const greetings = ['加油！今天也要坚持健康生活 💪','每一天都是新的开始 🌞','坚持就是胜利！🌟','健康的身体是最好的礼物 🎁','你比昨天更棒了！✨'];
+  document.getElementById('dashGreeting').textContent = greetings[Math.floor(Math.random()*greetings.length)];
+}
+
+// ========== EXPORT ==========
+function exportData() {
+  const data = JSON.stringify(appData, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `减重数据_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showNotify('数据导出成功！');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.profile !== undefined) Object.assign(appData, data);
+      save();
+      showNotify('数据导入成功！');
+      renderDashboard();
+    } catch(err) {
+      showNotify('数据格式错误，导入失败', '');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function resetAll() {
+  if (!confirm('确定要清除所有数据吗？此操作不可恢复！')) return;
+  Object.keys(appData).forEach(k => {
+    if (k === 'reminders') appData[k] = { enabled: false, time: '20:00' };
+    else appData[k] = Array.isArray(appData[k]) ? [] : null;
+  });
+  save();
+  showNotify('数据已重置');
+  renderDashboard();
+}
+
+// ========== REMINDERS ==========
+function saveReminderSettings() {
+  appData.reminders = {
+    enabled: document.getElementById('reminderEnable').checked,
+    time: document.getElementById('reminderTime').value
+  };
+  setData('reminders', appData.reminders);
+  checkReminder();
+}
+
+function checkReminder() {
+  const r = appData.reminders;
+  if (!r.enabled) return;
+  const [h, m] = r.time.split(':').map(Number);
+  const now = new Date();
+  const target = new Date();
+  target.setHours(h, m, 0, 0);
+  if (now >= target && now < new Date(target.getTime() + 60000)) {
+    const today = todayStr();
+    const cals = appData.foods.filter(f => f.date === today).reduce((s, f) => s + f.cal, 0);
+    const ex = appData.exercises.filter(e => e.date === today).reduce((s, e) => s + e.cal, 0);
+    showNotify(`⏰ 今日总结：摄入${cals}千卡，运动消耗${ex}千卡`);
+  }
+}
+
+// ========== INIT ==========
+function init() {
+  // Set dates
+  document.getElementById('weightDate').value = todayStr();
+
+  // Restore reminder settings
+  const r = appData.reminders;
+  document.getElementById('reminderEnable').checked = r.enabled;
+  document.getElementById('reminderTime').value = r.time || '20:00';
+
+  // Check reminder every 30s
+  setInterval(checkReminder, 30000);
+  setTimeout(checkReminder, 2000);
+
+  renderProfile();
+  renderDashboard();
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
